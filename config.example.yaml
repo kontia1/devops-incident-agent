@@ -1,0 +1,186 @@
+# DevOps Incident Agent Configuration
+# Copy to config.yaml and customize for your environment
+
+agent:
+  # Polling interval in seconds between monitoring cycles
+  interval: 30
+  # Enable dry-run mode (diagnose and suggest but do not execute healing actions)
+  dry_run: false
+  # Maximum concurrent incidents to track
+  max_concurrent_incidents: 50
+  # Log level: DEBUG, INFO, WARNING, ERROR
+  log_level: INFO
+
+# LLM configuration for incident analysis and runbook generation
+llm:
+  enabled: true
+  # Model to use (overridable via OPENAI_MODEL env var)
+  model: gpt-4
+  # Max tokens per LLM response
+  max_tokens: 2048
+  # Temperature for generation
+  temperature: 0.2
+  # Track token usage
+  track_tokens: true
+
+# Monitoring targets
+targets:
+  # HTTP endpoint health checks
+  http_endpoints:
+    - name: "web-frontend"
+      url: "https://example.com/health"
+      method: GET
+      timeout: 10
+      expected_status: 200
+      interval: 30
+
+    - name: "api-backend"
+      url: "https://api.example.com/health"
+      method: GET
+      timeout: 10
+      expected_status: 200
+      interval: 15
+
+  # TCP port checks
+  tcp_ports:
+    - name: "database"
+      host: "localhost"
+      port: 5432
+      timeout: 5
+
+    - name: "redis"
+      host: "localhost"
+      port: 6379
+      timeout: 5
+
+  # Process monitoring
+  processes:
+    - name: "nginx"
+      pattern: "nginx"
+
+    - name: "postgres"
+      pattern: "postgres"
+
+  # Docker container monitoring
+  docker_containers:
+    - name: "web-app"
+      container: "web-app"
+      restart_threshold: 3
+
+  # Kubernetes pod monitoring
+  kubernetes_pods:
+    - namespace: "default"
+      label_selector: "app=web"
+      restart_threshold: 5
+
+# Resource thresholds for anomaly detection
+thresholds:
+  cpu_percent: 85.0
+  memory_percent: 90.0
+  disk_percent: 85.0
+  response_time_ms: 5000
+  error_rate_percent: 5.0
+
+# Healing action whitelist - only these actions are allowed
+healing:
+  allowed_actions:
+    - restart_service
+    - clear_cache
+    - scale_up
+    - rollback_deployment
+    - rotate_logs
+    - restart_container
+    - restart_pod
+    - flush_dns
+    - kill_process
+
+  # Per-action limits
+  restart_service:
+    cooldown_seconds: 300
+    max_per_hour: 3
+
+  restart_container:
+    cooldown_seconds: 600
+    max_per_hour: 2
+
+  scale_up:
+    cooldown_seconds: 900
+    max_per_hour: 1
+    max_replicas: 10
+
+  rollback_deployment:
+    cooldown_seconds: 1800
+    max_per_hour: 1
+
+# Alerting configuration
+alerting:
+  # Minimum severity to trigger alerts
+  min_severity: warning
+  # Escalation rules
+  escalation:
+    - severity: critical
+      notify_after_minutes: 0
+      channels: [slack, pagerduty, email]
+
+    - severity: warning
+      notify_after_minutes: 5
+      channels: [slack]
+
+    - severity: info
+      notify_after_minutes: 15
+      channels: [slack]
+
+  # Slack configuration
+  slack:
+    enabled: true
+    channel: "#incidents"
+
+  # PagerDuty configuration
+  pagerduty:
+    enabled: false
+
+  # Email configuration
+  email:
+    enabled: false
+
+  # Generic webhook
+  webhook:
+    enabled: false
+    url: "https://example.com/webhook"
+
+# Data collection
+collectors:
+  # Prometheus metrics
+  prometheus:
+    enabled: false
+    url: "http://localhost:9090"
+
+  # Grafana annotations
+  grafana:
+    enabled: false
+    url: "http://localhost:3000"
+
+  # Docker stats
+  docker:
+    enabled: true
+
+  # Systemd journal logs
+  systemd:
+    enabled: false
+    units:
+      - nginx
+      - postgresql
+
+  # File-based logs
+  file_logs:
+    enabled: true
+    paths:
+      - /var/log/syslog
+      - /var/log/nginx/error.log
+
+# Database
+database:
+  # SQLite database path
+  path: "data/incidents.db"
+  # Retention period in days
+  retention_days: 90
